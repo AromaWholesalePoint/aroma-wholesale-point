@@ -1,0 +1,33 @@
+[
+  {
+    "id": "attar-01",
+    "name": "Royal Oud Attar",
+    "category": "Woody & Oriental",
+    "description": "Long-lasting wholesale attar with rich oud and warm amber notes.",
+    "images": [
+      "https://images.unsplash.com/photo-1541643600914-78b084683601?w=800",
+      "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=800",
+      "https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=800"
+    ],
+    "variants": [
+      { "label": "3ml", "price": 180 },
+      { "label": "6ml", "price": 340 },
+      { "label": "10ml", "price": 550 },
+      { "label": "30ml", "price": 1500 }
+    ]
+  },
+  {
+    "id": "attar-02",
+    "name": "White Musk Reserve",
+    "category": "Clean & Floral",
+    "description": "Soft, powdery white musk suitable for daily wear and resale packs.",
+    "images": [
+      "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?w=800",
+      "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=800"
+    ],
+    "variants": [
+      { "label": "3ml", "price": 150 },
+      { "label": "10ml", "price": 460 }
+    ]
+  }
+]
