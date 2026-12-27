@@ -32,7 +32,7 @@
     <div class="card">
       <div class="row">
         <div><label>Apps Script Web App URL</label><input id="api-url" placeholder="https://script.google.com/macros/s/.../exec" /></div>
-        <div><label>Admin PIN</label><input id="pin" type="password" placeholder="1234" /></div>
+        <div><label>Admin PIN</label><input id="pin" type="password" placeholder="7979" /></div>
       </div>
       <button class="ghost" onclick="loadCloud()">Load Sheet</button>
       <button class="wa" onclick="saveCloud()">Publish Live to Sheet</button>
@@ -175,18 +175,26 @@
       saveCfg();
       const url = document.getElementById("api-url").value.trim();
       if (!url) return setStatus("Enter Web App URL first.");
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.ok) {
-        products = data.products || [];
+      setStatus("Loading from Google Sheet...");
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          return setStatus("Error: " + ((data && data.error) || "Invalid response"));
+        }
+        products = Array.isArray(data.products) ? data.products : [];
         if (data.banner) {
           document.getElementById("b-img").value = data.banner.image || "";
           document.getElementById("b-title").value = data.banner.title || "";
           document.getElementById("b-sub").value = data.banner.subtitle || "";
         }
-        if (data.categories?.length) document.getElementById("cats-input").value = data.categories.map(c=>c.name).join(", ");
+        if (Array.isArray(data.categories) && data.categories.length) {
+          document.getElementById("cats-input").value = data.categories.map(c => c.name).join(", ");
+        }
         renderTable();
         setStatus("Loaded from Google Sheet.");
+      } catch (err) {
+        setStatus("Load failed: check Web App URL & Access (Anyone).");
       }
     }
 
@@ -195,19 +203,28 @@
       const url = document.getElementById("api-url").value.trim();
       const pin = document.getElementById("pin").value.trim();
       if (!url) return setStatus("Enter Web App URL first.");
-      const categories = document.getElementById("cats-input").value.split(",").map(s => ({ name: s.trim(), image: "logo.jpg" })).filter(c => c.name);
-      const banner = {
-        image: document.getElementById("b-img").value.trim(),
-        title: document.getElementById("b-title").value.trim(),
-        subtitle: document.getElementById("b-sub").value.trim()
-      };
-      await fetch(url, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify({ pin, products, categories, banner })
-      });
-      setStatus("Sent to Google Sheet! Refresh index.html to verify.");
+      if (!pin) return setStatus("Enter Admin PIN (7979).");
+      setStatus("Publishing to Google Sheet...");
+      try {
+        const categories = document.getElementById("cats-input").value
+          .split(",")
+          .map(s => ({ name: s.trim(), image: "logo.jpg" }))
+          .filter(c => c.name);
+        const banner = {
+          image: document.getElementById("b-img").value.trim(),
+          title: document.getElementById("b-title").value.trim(),
+          subtitle: document.getElementById("b-sub").value.trim()
+        };
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ pin, products, categories, banner })
+        });
+        setStatus("Sent to Google Sheet! Click Load Sheet to verify.");
+      } catch (err) {
+        setStatus("Publish failed: check network or URL.");
+      }
     }
 
     function copyProductsJson() {
