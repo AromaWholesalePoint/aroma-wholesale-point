@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Aroma Wholesale Point</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f6f6f6; color: #1c1b19; margin: 0; padding: 18px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e5e2dc; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; }
+    input, textarea { width: 100%; padding: 9px 10px; border: 1px solid #d5d0c7; border-radius: 8px; }
+    button { padding: 9px 14px; border-radius: 8px; border: 0; font-weight: 700; cursor: pointer; }
+    .dark { background: #1c1b19; color: #fff; }
+    .wa { background: #1ea952; color: #fff; }
+    .danger { background: #c62828; color: #fff; }
+    .ghost { background: #efece6; color: #1c1b19; }
+    .v-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 9px; border-bottom: 1px solid #eee; text-align: left; font-size: 0.88rem; }
+    @media (max-width: 680px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2>Aroma Wholesale Point — Admin</h2>
+      <a href="index.html">← Back to Store</a>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div><label>Apps Script Web App URL</label><input id="api-url" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+        <div><label>Admin PIN</label><input id="pin" type="password" placeholder="1234" /></div>
+      </div>
+      <button class="ghost" onclick="loadCloud()">Load Sheet</button>
+      <button class="wa" onclick="saveCloud()">Publish Live to Sheet</button>
+      <button class="ghost" onclick="copyProductsJson()">Copy products.json</button>
+      <div id="status" style="margin-top:8px;font-weight:700;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Hero Banner</h3>
+      <div class="row">
+        <div><label>Banner Image URL</label><input id="b-img" placeholder="https://..." /></div>
+        <div><label>Banner Title</label><input id="b-title" placeholder="প্রিমিয়াম কোয়ালিটির পাইকারি আতরের আস্থার জায়গা" /></div>
+      </div>
+      <div><label>Subtitle</label><input id="b-sub" placeholder="3ml, 6ml, 10ml wholesale packs" /></div>
+    </div>
+
+    <div class="card">
+      <h3>Featured Categories (comma separated names)</h3>
+      <input id="cats-input" value="Arabian, Fresh Smell, Woody & Oriental" />
+    </div>
+
+    <div class="card">
+      <h3 id="f-title">Add Product</h3>
+      <input type="hidden" id="edit-idx" value="-1" />
+      <div class="row">
+        <div><label>Name</label><input id="p-name" /></div>
+        <div><label>Category</label><input id="p-cat" value="Arabian" /></div>
+      </div>
+      <div style="margin-bottom:10px;"><label>Description</label><textarea id="p-desc" rows="2"></textarea></div>
+      <div class="row">
+        <div><label>Photo 1</label><input id="img1" placeholder="oud1.jpg or URL" /></div>
+        <div><label>Photo 2</label><input id="img2" placeholder="optional" /></div>
+      </div>
+      <div class="row">
+        <div><label>Photo 3</label><input id="img3" placeholder="optional" /></div>
+        <div><label>Photo 4</label><input id="img4" placeholder="optional" /></div>
+      </div>
+      <label><input type="checkbox" id="p-hot" style="width:auto;" checked /> Best Selling Badge</label>
+      <div style="margin-top:10px;"><label>Sizes / ml &amp; Price (৳)</label><div id="v-list"></div></div>
+      <button class="ghost" type="button" onclick="addVar('','')">+ Add Size</button>
+      <br><br>
+      <button class="dark" type="button" onclick="saveProduct()">Save to List</button>
+      <button class="ghost" type="button" onclick="resetForm()">Clear</button>
+    </div>
+
+    <div class="card">
+      <h3>Products (<span id="p-count">0</span>)</h3>
+      <table><thead><tr><th>Name</th><th>Category</th><th>Photos</th><th>Sizes</th><th>Action</th></tr></thead><tbody id="p-tbody"></tbody></table>
+    </div>
+  </div>
+
+  <script>
+    let products = [];
+    const CFG_KEY = "aroma_admin_cfg_v2";
+
+    (function init() {
+      const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+      if (cfg.url) document.getElementById("api-url").value = cfg.url;
+      if (cfg.pin) document.getElementById("pin").value = cfg.pin;
+      addVar("3ml", "180");
+      addVar("10ml", "550");
+      renderTable();
+    })();
+
+    function saveCfg() {
+      localStorage.setItem(CFG_KEY, JSON.stringify({
+        url: document.getElementById("api-url").value.trim(),
+        pin: document.getElementById("pin").value.trim()
+      }));
+    }
+
+    function addVar(label, price) {
+      const d = document.createElement("div");
+      d.className = "v-row";
+      d.innerHTML = `<input class="vl" placeholder="3ml / 10ml" value="${label}" /><input class="vp" type="number" placeholder="Price" value="${price}" /><button class="danger" type="button" onclick="this.parentElement.remove()">X</button>`;
+      document.getElementById("v-list").appendChild(d);
+    }
+
+    function saveProduct() {
+      const name = document.getElementById("p-name").value.trim();
+      if (!name) return alert("Name required");
+      const idx = Number(document.getElementById("edit-idx").value);
+      const imgs = ["img1","img2","img3","img4"].map(id => document.getElementById(id).value.trim()).filter(Boolean).slice(0,4);
+      const variants = [...document.querySelectorAll(".v-row")].map(r => ({
+        label: r.querySelector(".vl").value.trim(),
+        price: Number(r.querySelector(".vp").value || 0)
+      })).filter(v => v.label);
+      const item = {
+        id: idx >= 0 ? products[idx].id : "p-" + Date.now(),
+        name,
+        category: document.getElementById("p-cat").value.trim() || "Arabian",
+        description: document.getElementById("p-desc").value.trim(),
+        bestSelling: document.getElementById("p-hot").checked,
+        images: imgs,
+        variants
+      };
+      if (idx >= 0) products[idx] = item; else products.push(item);
+      renderTable();
+      resetForm();
+      setStatus("Saved in admin list. Click Publish Live to Sheet.");
+    }
+
+    function editProduct(i) {
+      const p = products[i];
+      document.getElementById("edit-idx").value = i;
+      document.getElementById("f-title").textContent = "Edit Product";
+      document.getElementById("p-name").value = p.name;
+      document.getElementById("p-cat").value = p.category;
+      document.getElementById("p-desc").value = p.description || "";
+      document.getElementById("p-hot").checked = !!p.bestSelling;
+      ["img1","img2","img3","img4"].forEach((id, k) => document.getElementById(id).value = (p.images && p.images[k]) || "");
+      document.getElementById("v-list").innerHTML = "";
+      (p.variants || []).forEach(v => addVar(v.label, v.price));
+    }
+
+    function delProduct(i) { if (confirm("Delete?")) { products.splice(i,1); renderTable(); } }
+
+    function resetForm() {
+      document.getElementById("edit-idx").value = "-1";
+      document.getElementById("f-title").textContent = "Add Product";
+      ["p-name","p-desc","img1","img2","img3","img4"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("v-list").innerHTML = "";
+      addVar("3ml","180"); addVar("10ml","550");
+    }
+
+    function renderTable() {
+      document.getElementById("p-count").textContent = products.length;
+      document.getElementById("p-tbody").innerHTML = products.map((p,i) => `
+        <tr>
+          <td>${p.name}</td>
+          <td>${p.category}</td>
+          <td>${(p.images||[]).length}</td>
+          <td>${(p.variants||[]).map(v=>v.label).join(", ")}</td>
+          <td><button class="ghost" onclick="editProduct(${i})">Edit</button> <button class="danger" onclick="delProduct(${i})">Del</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadCloud() {
+      saveCfg();
+      const url = document.getElementById("api-url").value.trim();
+      if (!url) return setStatus("Enter Web App URL first.");
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.ok) {
+        products = data.products || [];
+        if (data.banner) {
+          document.getElementById("b-img").value = data.banner.image || "";
+          document.getElementById("b-title").value = data.banner.title || "";
+          document.getElementById("b-sub").value = data.banner.subtitle || "";
+        }
+        if (data.categories?.length) document.getElementById("cats-input").value = data.categories.map(c=>c.name).join(", ");
+        renderTable();
+        setStatus("Loaded from Google Sheet.");
+      }
+    }
+
+    async function saveCloud() {
+      saveCfg();
+      const url = document.getElementById("api-url").value.trim();
+      const pin = document.getElementById("pin").value.trim();
+      if (!url) return setStatus("Enter Web App URL first.");
+      const categories = document.getElementById("cats-input").value.split(",").map(s => ({ name: s.trim(), image: "logo.jpg" })).filter(c => c.name);
+      const banner = {
+        image: document.getElementById("b-img").value.trim(),
+        title: document.getElementById("b-title").value.trim(),
+        subtitle: document.getElementById("b-sub").value.trim()
+      };
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ pin, products, categories, banner })
+      });
+      setStatus("Sent to Google Sheet! Refresh index.html to verify.");
+    }
+
+    function copyProductsJson() {
+      navigator.clipboard.writeText(JSON.stringify(products, null, 2));
+      setStatus("Copied products.json to clipboard.");
+    }
+
+    function setStatus(m) { document.getElementById("status").textContent = m; }
+  </script>
+</body>
+</html>
