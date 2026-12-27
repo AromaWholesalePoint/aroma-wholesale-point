@@ -8,6 +8,7 @@
     body { font-family: system-ui, sans-serif; background: #f6f6f6; color: #1c1b19; margin: 0; padding: 18px; }
     .wrap { max-width: 980px; margin: 0 auto; }
     .card { background: #fff; border: 1px solid #e5e2dc; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .lock-card { max-width: 420px; margin: 70px auto; text-align: center; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
     label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; }
     input, textarea { width: 100%; padding: 9px 10px; border: 1px solid #d5d0c7; border-radius: 8px; }
@@ -24,67 +25,88 @@
 </head>
 <body>
   <div class="wrap">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h2>Aroma Wholesale Point — Admin</h2>
-      <a href="index.html">← Back to Store</a>
+    <!-- PIN Lock Screen -->
+    <div class="card lock-card" id="pin-lock">
+      <h2 style="margin-bottom:6px;">Admin Login</h2>
+      <p style="color:#666;font-size:0.9rem;margin-bottom:14px;">Aroma Wholesale Point</p>
+      <div style="margin-bottom:10px;text-align:left;">
+        <label>Enter Admin PIN</label>
+        <input id="lock-pin" type="password" placeholder="••••" onkeydown="if(event.key==='Enter')unlockPanel()" />
+      </div>
+      <button class="dark" style="width:100%;" onclick="unlockPanel()">Unlock Admin</button>
+      <div id="lock-msg" style="margin-top:10px;font-weight:700;color:#c62828;"></div>
+      <div style="margin-top:14px;"><a href="index.html">← Back to Store</a></div>
     </div>
 
-    <div class="card">
-      <div class="row">
-        <div><label>Apps Script Web App URL</label><input id="api-url" placeholder="https://script.google.com/macros/s/.../exec" /></div>
-        <div><label>Admin PIN</label><input id="pin" type="password" placeholder="7979" /></div>
+    <!-- Protected Admin Panel -->
+    <div id="admin-panel" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2>Aroma Wholesale Point — Admin</h2>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button class="ghost" onclick="lockPanel()">Lock</button>
+          <a href="index.html">← Back to Store</a>
+        </div>
       </div>
-      <button class="ghost" onclick="loadCloud()">Load Sheet</button>
-      <button class="wa" onclick="saveCloud()">Publish Live to Sheet</button>
-      <button class="ghost" onclick="copyProductsJson()">Copy products.json</button>
-      <div id="status" style="margin-top:8px;font-weight:700;"></div>
-    </div>
 
-    <div class="card">
-      <h3>Hero Banner</h3>
-      <div class="row">
-        <div><label>Banner Image URL</label><input id="b-img" placeholder="https://..." /></div>
-        <div><label>Banner Title</label><input id="b-title" placeholder="প্রিমিয়াম কোয়ালিটির পাইকারি আতরের আস্থার জায়গা" /></div>
+      <div class="card">
+        <div class="row">
+          <div><label>Apps Script Web App URL</label><input id="api-url" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+          <div><label>Admin PIN</label><input id="pin" type="password" placeholder="7979" /></div>
+        </div>
+        <button class="ghost" onclick="loadCloud()">Load Sheet</button>
+        <button class="wa" onclick="saveCloud()">Publish Live to Sheet</button>
+        <button class="ghost" onclick="copyProductsJson()">Copy products.json</button>
+        <div id="status" style="margin-top:8px;font-weight:700;"></div>
       </div>
-      <div><label>Subtitle</label><input id="b-sub" placeholder="3ml, 6ml, 10ml wholesale packs" /></div>
-    </div>
 
-    <div class="card">
-      <h3>Featured Categories (comma separated names)</h3>
-      <input id="cats-input" value="Arabian, Fresh Smell, Woody & Oriental" />
-    </div>
+      <div class="card">
+        <h3>Hero Banner</h3>
+        <div class="row">
+          <div><label>Banner Image URL</label><input id="b-img" placeholder="https://..." /></div>
+          <div><label>Banner Title</label><input id="b-title" placeholder="প্রিমিয়াম কোয়ালিটির পাইকারি আতরের আস্থার জায়গা" /></div>
+        </div>
+        <div><label>Subtitle</label><input id="b-sub" placeholder="3ml, 6ml, 10ml wholesale packs" /></div>
+      </div>
 
-    <div class="card">
-      <h3 id="f-title">Add Product</h3>
-      <input type="hidden" id="edit-idx" value="-1" />
-      <div class="row">
-        <div><label>Name</label><input id="p-name" /></div>
-        <div><label>Category</label><input id="p-cat" value="Arabian" /></div>
+      <div class="card">
+        <h3>Featured Categories (comma separated names)</h3>
+        <input id="cats-input" value="Arabian, Fresh Smell, Woody & Oriental" />
       </div>
-      <div style="margin-bottom:10px;"><label>Description</label><textarea id="p-desc" rows="2"></textarea></div>
-      <div class="row">
-        <div><label>Photo 1</label><input id="img1" placeholder="oud1.jpg or URL" /></div>
-        <div><label>Photo 2</label><input id="img2" placeholder="optional" /></div>
-      </div>
-      <div class="row">
-        <div><label>Photo 3</label><input id="img3" placeholder="optional" /></div>
-        <div><label>Photo 4</label><input id="img4" placeholder="optional" /></div>
-      </div>
-      <label><input type="checkbox" id="p-hot" style="width:auto;" checked /> Best Selling Badge</label>
-      <div style="margin-top:10px;"><label>Sizes / ml &amp; Price (৳)</label><div id="v-list"></div></div>
-      <button class="ghost" type="button" onclick="addVar('','')">+ Add Size</button>
-      <br><br>
-      <button class="dark" type="button" onclick="saveProduct()">Save to List</button>
-      <button class="ghost" type="button" onclick="resetForm()">Clear</button>
-    </div>
 
-    <div class="card">
-      <h3>Products (<span id="p-count">0</span>)</h3>
-      <table><thead><tr><th>Name</th><th>Category</th><th>Photos</th><th>Sizes</th><th>Action</th></tr></thead><tbody id="p-tbody"></tbody></table>
+      <div class="card">
+        <h3 id="f-title">Add Product</h3>
+        <input type="hidden" id="edit-idx" value="-1" />
+        <div class="row">
+          <div><label>Name</label><input id="p-name" /></div>
+          <div><label>Category</label><input id="p-cat" value="Arabian" /></div>
+        </div>
+        <div style="margin-bottom:10px;"><label>Description</label><textarea id="p-desc" rows="2"></textarea></div>
+        <div class="row">
+          <div><label>Photo 1</label><input id="img1" placeholder="oud1.jpg or URL" /></div>
+          <div><label>Photo 2</label><input id="img2" placeholder="optional" /></div>
+        </div>
+        <div class="row">
+          <div><label>Photo 3</label><input id="img3" placeholder="optional" /></div>
+          <div><label>Photo 4</label><input id="img4" placeholder="optional" /></div>
+        </div>
+        <label><input type="checkbox" id="p-hot" style="width:auto;" checked /> Best Selling Badge</label>
+        <div style="margin-top:10px;"><label>Sizes / ml &amp; Price (৳)</label><div id="v-list"></div></div>
+        <button class="ghost" type="button" onclick="addVar('','')">+ Add Size</button>
+        <br><br>
+        <button class="dark" type="button" onclick="saveProduct()">Save to List</button>
+        <button class="ghost" type="button" onclick="resetForm()">Clear</button>
+      </div>
+
+      <div class="card">
+        <h3>Products (<span id="p-count">0</span>)</h3>
+        <table><thead><tr><th>Name</th><th>Category</th><th>Photos</th><th>Sizes</th><th>Action</th></tr></thead><tbody id="p-tbody"></tbody></table>
+      </div>
     </div>
   </div>
 
   <script>
+    const REQUIRED_PIN = "7979";
+    const AUTH_KEY = "aroma_admin_unlocked";
     let products = [];
     const CFG_KEY = "aroma_admin_cfg_v2";
 
@@ -95,7 +117,36 @@
       addVar("3ml", "180");
       addVar("10ml", "550");
       renderTable();
+
+      if (sessionStorage.getItem(AUTH_KEY) === "1") {
+        showPanel();
+      }
     })();
+
+    function unlockPanel() {
+      const entered = document.getElementById("lock-pin").value.trim();
+      if (entered !== REQUIRED_PIN) {
+        document.getElementById("lock-msg").textContent = "Wrong PIN.";
+        return;
+      }
+      sessionStorage.setItem(AUTH_KEY, "1");
+      document.getElementById("pin").value = entered;
+      saveCfg();
+      showPanel();
+    }
+
+    function showPanel() {
+      document.getElementById("pin-lock").style.display = "none";
+      document.getElementById("admin-panel").style.display = "block";
+    }
+
+    function lockPanel() {
+      sessionStorage.removeItem(AUTH_KEY);
+      document.getElementById("lock-pin").value = "";
+      document.getElementById("lock-msg").textContent = "";
+      document.getElementById("admin-panel").style.display = "none";
+      document.getElementById("pin-lock").style.display = "block";
+    }
 
     function saveCfg() {
       localStorage.setItem(CFG_KEY, JSON.stringify({
@@ -203,7 +254,7 @@
       const url = document.getElementById("api-url").value.trim();
       const pin = document.getElementById("pin").value.trim();
       if (!url) return setStatus("Enter Web App URL first.");
-      if (!pin) return setStatus("Enter Admin PIN (7979).");
+      if (pin !== REQUIRED_PIN) return setStatus("Error: Invalid PIN.");
       setStatus("Publishing to Google Sheet...");
       try {
         const categories = document.getElementById("cats-input").value
@@ -215,15 +266,18 @@
           title: document.getElementById("b-title").value.trim(),
           subtitle: document.getElementById("b-sub").value.trim()
         };
-        await fetch(url, {
+        const res = await fetch(url, {
           method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ pin, products, categories, banner })
         });
-        setStatus("Sent to Google Sheet! Click Load Sheet to verify.");
+        const data = await res.json();
+        if (!data || !data.ok) {
+          return setStatus("Publish error: " + ((data && data.error) || "Failed"));
+        }
+        setStatus("Published to Google Sheet!");
       } catch (err) {
-        setStatus("Publish failed: check network or URL.");
+        setStatus("Publish failed: check Apps Script deploy (Anyone) or network.");
       }
     }
 
